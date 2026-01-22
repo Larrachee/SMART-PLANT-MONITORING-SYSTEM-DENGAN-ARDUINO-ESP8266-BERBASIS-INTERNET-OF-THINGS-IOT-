@@ -1,0 +1,127 @@
+/* * Project: Smart Plant Monitoring System IoT
+ * Author: Andreas
+ * Platform: ESP8266 (NodeMCU)
+ * Language: C++
+ */
+
+#include <LiquidCrystal_I2C.h>
+#include <ESP8266WiFi.h>
+#include <BlynkSimpleEsp8266.h>
+#include <DHT.h>
+
+// --- BLYNK CONFIGURATION ---
+// Dapatkan data ini dari Dashboard Blynk
+#define BLYNK_TEMPLATE_ID "MASUKKAN_TEMPLATE_ID_DISINI"
+#define BLYNK_TEMPLATE_NAME "Smart Plant"
+#define BLYNK_AUTH_TOKEN "MASUKKAN_AUTH_TOKEN_DISINI"
+
+// --- WIFI CREDENTIALS ---
+// Ganti dengan kredensial WiFi Anda
+char auth[] = BLYNK_AUTH_TOKEN;
+char ssid[] = "NAMA_WIFI_ANDA"; 
+char pass[] = "PASSWORD_WIFI_ANDA";
+
+#define BLYNK_PRINT Serial
+
+// --- PIN DEFINITIONS ---
+#define DHTPIN D4     // DHT11 Sensor
+#define SOIL_PIN A0   // Soil Moisture Sensor
+#define PIR_PIN D5    // PIR Motion Sensor
+#define DHTTYPE DHT11
+
+// --- OBJECT INITIALIZATION ---
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+DHT dht(DHTPIN, DHTTYPE);
+BlynkTimer timer;
+
+// --- GLOBAL VARIABLES ---
+int PIR_ToggleValue;
+
+void setup() {
+  Serial.begin(9600);
+  
+  // Init Components
+  lcd.init();
+  lcd.backlight();
+  pinMode(PIR_PIN, INPUT);
+  dht.begin();
+
+  // Connect to Blynk & WiFi
+  Blynk.begin(auth, ssid, pass, "blynk.cloud", 80);
+
+  // Startup Animation
+  lcd.setCursor(0, 0);
+  lcd.print("  Initializing  ");
+  for (int a = 5; a <= 10; a++) {
+    lcd.setCursor(a, 1);
+    lcd.print(".");
+    delay(500);
+  }
+  lcd.clear();
+
+  // Set Timers
+  timer.setInterval(2000L, DHT11sensor);      // Baca DHT setiap 2 detik
+  timer.setInterval(1000L, soilMoistureSensor); // Baca tanah setiap 1 detik
+}
+
+void DHT11sensor() {
+  float h = dht.readHumidity();
+  float t = dht.readTemperature();
+
+  if (isnan(h) || isnan(t)) {
+    Serial.println("Failed to read from DHT sensor!");
+    return;
+  }
+  
+  // Kirim ke Blynk
+  Blynk.virtualWrite(V0, t);
+  Blynk.virtualWrite(V1, h);
+
+  // Tampil di LCD
+  lcd.setCursor(0, 0);
+  lcd.print("T:"); lcd.print(t, 1); // 1 angka belakang koma
+  lcd.setCursor(8, 0);
+  lcd.print("H:"); lcd.print(h, 1);
+}
+
+void soilMoistureSensor() {
+  int value = analogRead(SOIL_PIN);
+  // Kalibrasi nilai persen (sesuaikan nilai 1024 dengan hasil tes kering/basah sensor)
+  value = map(value, 0, 1024, 0, 100); 
+  value = 100 - value; // Invert karena sensor kapasitif biasanya terbalik
+
+  Blynk.virtualWrite(V3, value);
+  lcd.setCursor(0, 1);
+  lcd.print("S:"); lcd.print(value); lcd.print("% ");
+}
+
+void PIRsensor() {
+  bool value = digitalRead(PIR_PIN);
+  if (value) {
+    Blynk.logEvent("pirmotion", "WARNING! Motion Detected!");
+    Blynk.virtualWrite(V5, 255); // LED ON di App
+  } else {
+    Blynk.virtualWrite(V5, 0);   // LED OFF di App
+  }  
+}
+
+// Sinkronisasi tombol Virtual V6 dari Aplikasi Blynk
+BLYNK_WRITE(V6) {
+  PIR_ToggleValue = param.asInt(); 
+}
+
+void loop() {
+  Blynk.run();
+  timer.run();
+
+  // Logika PIR hanya jalan jika switch di App ON
+  if (PIR_ToggleValue == 1) {
+    lcd.setCursor(9, 1);
+    lcd.print("M:ON ");
+    PIRsensor();
+  } else {
+    lcd.setCursor(9, 1);
+    lcd.print("M:OFF");
+    Blynk.virtualWrite(V5, 0);
+  }
+}
