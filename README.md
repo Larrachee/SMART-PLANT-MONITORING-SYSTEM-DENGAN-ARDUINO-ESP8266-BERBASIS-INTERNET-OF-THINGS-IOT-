@@ -54,7 +54,30 @@ Berikut adalah konfigurasi *Virtual Pins* yang digunakan untuk menghubungkan *ha
 ---
 
 ## Installation & Setup 🚀
-
 1. **Kloning Repositori Ini**:
-```bash
-   git clone [https://github.com/username/smart-plant-io.git](https://github.com/username/smart-plant-io.git)
+   ```bash
+   git clone [https://github.com/Larrachee/SMART-PLANT-MONITORING-SYSTEM-DENGAN-ARDUINO-ESP8266-BERBASIS-INTERNET-OF-THINGS-IOT-/blob/main/SOURCE%20CODE]
+    ```
+   
+
+1. Konfigurasi Kode: Buka file kode utama menggunakan Arduino IDE, lalu sesuaikan bagian berikut dengan kredensial Anda:
+// Blynk Configuration
+#define BLYNK_TEMPLATE_ID "MASUKKAN_TEMPLATE_ID_DISINI"
+#define BLYNK_TEMPLATE_NAME "Smart Plant"
+#define BLYNK_AUTH_TOKEN "MASUKKAN_AUTH_TOKEN_DISINI"
+
+// WiFi Credentials
+char auth[] = BLYNK_AUTH_TOKEN;
+char ssid[] = "NAMA_WIFI_ANDA"; 
+char pass[] = "PASSWORD_WIFI_ANDA";
+
+2. Setup Board: Pilih Board NodeMCU 1.0 (ESP-12E Module) di Arduino IDE.
+
+3. Upload: Hubungkan NodeMCU ke komputer via kabel USB dan lakukan Compile & Upload.
+   
+Source Code 📝
+Berikut adalah source code lengkap untuk proyek ini:
+ ```bash
+https://github.com/Larrachee/SMART-PLANT-MONITORING-SYSTEM-DENGAN-ARDUINO-ESP8266-BERBASIS-INTERNET-OF-THINGS-IOT-/blob/main/SOURCE%20CODE
+```
+
